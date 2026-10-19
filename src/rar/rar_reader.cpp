@@ -1,5 +1,6 @@
 #include "rar_reader.h"
 #include <fstream>
+#include <iostream>
 
 //Rar sürümü fark etmeksizin rarların ilk 6 baytu bu şekildedir ilerde kolay kontrol için tanımladık
 const std::vector<uint8_t> RAR_ORTAK_IMZA = {0x52, 0x61, 0x72, 0x21, 0x1A, 0x07};
@@ -74,3 +75,61 @@ rar_surumu rar_surumu_tespit(const std::vector<uint8_t>& baytlar)
         return rar_surumu::Bilinmiyor;
     }
 }
+
+Rar_info rar3_sifreleme_verisini_al(const std::string& dosya_yolu)
+{
+    Rar_info veri;
+    std::ifstream dosya(dosya_yolu, std::ios::binary);
+
+    if (!dosya.is_open()) {
+        std::cerr << "Hata: RAR dosyasi acilamadi!" << std::endl;
+        return veri;
+    }
+
+    // ilk 7 bayt dosyanın rar olduğunu belirten baytlardı bu bizim için bu aşamada önemli değil ve direk atladık
+    dosya.seekg(7, std::ios::beg);
+
+    uint8_t tip;
+    //tüm dosyayı bayt bayt okumak için döngü
+    while (dosya.read(reinterpret_cast<char*>(&tip), 1)) {
+
+        //headaer bilgileri 0x74 ile başlar bunu gördüğümüz zaman okumaya başlıyourz
+        if (tip == 0x74) {
+
+            // HATA DÜZELTMESİ: 0x74'ü bulduğumuzda imleç zaten ilerledi.
+            // Bloğun tam başlangıcını (CRC'nin olduğu yeri) bulmak için geriye 3 bayt gidip konumu kaydediyoruz.
+            long long blok_baslangici = static_cast<long long>(dosya.tellg()) - 3;
+
+            // Eski kodunda burada CRC okuyordun ama 0x74'ten hemen sonra Flags gelir.
+            uint8_t flags[2];
+            dosya.read(reinterpret_cast<char*>(flags), 2); //flag dosyanın şifreli olup olmadığını anlamamız için gerekli olan baytlardır
+
+            // şifreli mi kontrol
+            if (flags[0] & 0x04) {
+                veri.sifreli_mi = true;
+
+                // //headar boyutları değişkenlik gösterdiği için toplam headrın boyutunu öğreniyoruz
+                uint16_t head_size;
+                dosya.read(reinterpret_cast<char*>(&head_size), 2);
+
+
+                // RAR3 formatında Salt, Header'ın en sonundaki 8 bayttır.
+                // Header'ın başlangıç noktasına (blok_baslangici) gidip, toplam header boyutundan 8 baytı çıkartıyoruz.
+                // Böylece dosya adı gibi geriye kalan headır baytlarını direk atlayıp şifreleme için önemli olan salt verisine ulaşıyoruz.
+                dosya.seekg(blok_baslangici + static_cast<long long>(head_size) - 8);
+
+                //salt baytları
+                dosya.read(reinterpret_cast<char*>(veri.salt), 8);
+
+                // iv baytları
+                dosya.read(reinterpret_cast<char*>(veri.iv), 16);
+
+                // şifreli AES veri baytları
+                dosya.read(reinterpret_cast<char*>(veri.sifreli_blok), 16);
+
+                return veri; // İşlem tamam, veriyi dön
+            }
+        }
+    }
+    return veri;
+};

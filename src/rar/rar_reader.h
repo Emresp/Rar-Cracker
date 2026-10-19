@@ -27,4 +27,16 @@ std::vector<uint8_t> ilk_baytlari_oku(const std::string& dosya_yolu, size_t bayt
 // Parametre olarak baytlarin referansini alir.
 rar_surumu rar_surumu_tespit(const std::vector<uint8_t>& baytlar);
 
+struct Rar_info
+{
+    bool sifreli_mi=false;
+    uint8_t salt[8]; //8 baytlık salt veri için
+    uint8_t iv[16]; //16 baytlık başlalngıç vektörü
+    uint8_t sifreli_blok[16]; // //Aes ile şifrlenmiş ilk 16 bayt (doğrulma için)
+};
+
+Rar_info rar3_sifreleme_verisini_al(const std::string& dosya_yolu);
+
+
+
 #endif //RARCRACKER_RAR_READER_H
