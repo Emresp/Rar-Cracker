@@ -1,4 +1,5 @@
 #include "bruteforce.h"
+#include "../crypto/rar_crypto.h"
 #include <cstdlib>
 #include <thread>
 #include <mutex>
@@ -35,18 +36,9 @@ std::string karakter_seti_olustur(int secim) {
 }
 
 
-static bool sifre_dene(const std::string& dosya_yolu, const std::string& aday)
-{
-    //unrar.exe programına ürettiğimiz şifreleri denemesi için veren cmd komutu
-    std::string komut = "\"\"C:\\Program Files\\WinRAR\\unrar.exe\" t -p"
-                    + aday
-                    + " \"" + dosya_yolu + "\"\" > nul 2>&1";
-    //Ekrana gereksiz mesajlar yazmaması için nul ekledim
+static bool sifre_dene(const Rar_info& rar_verisi, const std::string& aday) {
 
-    //Komudu çalıştıran system kodu
-    int sonuc=system(komut.c_str());
-
-    return sonuc ==0;
+    return rar3_sifre_dogrula(aday, rar_verisi.salt, rar_verisi.iv, rar_verisi.sifreli_blok);
 }
 
 
@@ -77,7 +69,7 @@ static long long toplam_kombinasyon(int uzunluk, int karakter_sayisi)
 }
 
 //Yinilenen fonksiyon
-static void thread_worker(const std::string& dosya_yolu, const std::string& karakter_seti, int uzunluk, long long toplam)
+static void thread_worker(const Rar_info& rar_verisi, const std::string& karakter_seti, int uzunluk, long long toplam)
 {
 
     while (!bulundu)
@@ -93,7 +85,7 @@ static void thread_worker(const std::string& dosya_yolu, const std::string& kara
         //indexleri takip ederek stringe çevirme işlemi yapıyoruz
         std::string aday=indexten_aday_uret(indeks,uzunluk,karakter_seti);
 
-        if (sifre_dene(dosya_yolu,aday))
+        if (sifre_dene(rar_verisi,aday))
         {
             //mutex  kullanarak şifre deneme bloğunu sadece bir thread tek başına çalıştrıabilcek hale getiroyruz va çarpışma olmuyor
             std::lock_guard<std::mutex> kilit_guard(kilit);
@@ -110,7 +102,7 @@ static void thread_worker(const std::string& dosya_yolu, const std::string& kara
 }
 
 
-std::string brute_force(const std::string& dosya_yolu, const std::string& karakter_seti, int maks_uzunluk) {
+std::string brute_force(const Rar_info& rar_verisi, const std::string& karakter_seti, int maks_uzunluk) {
 
     // Her çağrıda global değişkenleri sıfırla
     bulundu = false;
@@ -137,7 +129,7 @@ std::string brute_force(const std::string& dosya_yolu, const std::string& karakt
         //thread oluşturup başlatıyourz emplace_back fonksiyonu
         for (unsigned int i = 0; i < thread_sayisi; i++) {
             thread_listesi.emplace_back(thread_worker,
-                                        std::cref(dosya_yolu), //cref= Code Reference bellekten tasuruf etmek için sadece adres ile göndermemizi sağlayan anhtar kelime
+                                        std::cref(rar_verisi), //cref= Code Reference bellekten tasuruf etmek için sadece adres ile göndermemizi sağlayan anhtar kelime
                                         std::cref(karakter_seti),
                                         uzunluk,
                                         toplam);
