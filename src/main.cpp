@@ -1,15 +1,6 @@
 #include <iostream>
-#include <iomanip>
 #include "rar/rar_reader.h"
-
-void hex_yazdir(const std::string& baslik, const uint8_t* veri, size_t boyut) {
-    std::cout << baslik << ": ";
-    for (size_t i = 0; i < boyut; ++i) {
-        std::cout << std::hex << std::setw(2) << std::setfill('0')
-                  << static_cast<int>(veri[i]) << " ";
-    }
-    std::cout << std::dec << "\n";
-}
+#include "crypto/rar_crypto.h"
 
 int main() {
     std::string dosya_yolu = "test_data/test_rar3_sifreli.rar";
@@ -20,9 +11,10 @@ int main() {
         return 1;
     }
 
-    std::cout << "Sifreleme verileri basariyla yuklendi.\n\n";
-    hex_yazdir("Salt (8 bayt)         ", rar_verisi.salt, 8);
-    hex_yazdir("Sifreli Blok (16 bayt)", rar_verisi.sifreli_blok, 16);
+    std::cout << "123 sifresi test ediliyor...\n";
+    bool sonuc = rar3_sifre_dogrula("123", rar_verisi.salt, nullptr, rar_verisi.sifreli_blok);
+
+    std::cout << "Dogrulama sonucu: " << (sonuc ? "DOGRU" : "YANLIS") << "\n";
 
     return 0;
 }
