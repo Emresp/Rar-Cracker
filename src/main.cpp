@@ -1,8 +1,12 @@
 #include <iostream>
+#include <chrono>
 #include "rar/rar_reader.h"
-#include "crypto/rar_crypto.h"
+#include "attack/bruteforce.h"
 
 int main() {
+    std::cout << "=== RarCracker (Hash Tabanli Kirma) ===\n\n";
+
+    // 1. Dosyayı oku ve kripto verilerini çek
     std::string dosya_yolu = "test_data/test_rar3_sifreli.rar";
     Rar_info rar_verisi = rar3_sifreleme_verisini_al(dosya_yolu);
 
@@ -11,10 +15,32 @@ int main() {
         return 1;
     }
 
-    std::cout << "123 sifresi test ediliyor...\n";
-    bool sonuc = rar3_sifre_dogrula("123", rar_verisi.salt, nullptr, rar_verisi.sifreli_blok);
+    std::cout << "Sifreleme verileri basariyla yuklendi.\n";
 
-    std::cout << "Dogrulama sonucu: " << (sonuc ? "DOGRU" : "YANLIS") << "\n";
+    // 2. Karakter seti ve uzunluk (Şifremiz 123, 3 haneli)
+    std::string karakter_seti = karakter_seti_olustur(1); // Sadece rakam
+    int maks = 3;
+
+    std::cout << "Arama basliyor (unrar.exe OLMADAN, saf C++ ile)...\n\n";
+
+    // 3. Kronometreyi başlat
+    auto baslangic = std::chrono::high_resolution_clock::now();
+
+    // 4. Hash tabanlı brute force'u çalıştır
+    std::string sonuc = brute_force(rar_verisi, karakter_seti, maks);
+
+    // 5. Kronometreyi bitir
+    auto bitis = std::chrono::high_resolution_clock::now();
+    auto sure = std::chrono::duration_cast<std::chrono::milliseconds>(bitis - baslangic).count();
+
+    // 6. Sonucu göster
+    if (!sonuc.empty()) {
+        std::cout << "*** SIFRE BULUNDU: " << sonuc << " ***\n";
+    } else {
+        std::cout << "Sifre bulunamadi.\n";
+    }
+
+    std::cout << "Gecen sure: " << sure << " ms\n";
 
     return 0;
 }

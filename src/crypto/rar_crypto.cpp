@@ -95,36 +95,16 @@ bool rar3_sifre_dogrula(const std::string& aday_sifre, const uint8_t* salt, cons
     // AES ile şifre çözme (gecici_iv zaten bu fonksiyona ozel uretildigi icin memcpy gerekmez)
     AES_cbc_encrypt(sifreli_blok, cozulen_veri, 16, &aes_key, gecici_iv, AES_DECRYPT);
 
-    // --- DEBUG BAŞLANGIÇ ---
-    if (aday_sifre == "123") {
-        std::cout << "\n[DEBUG] 123 icin cozulen 16 byte (HEX)  : ";
-        for(int i=0; i<16; i++) printf("%02x ", cozulen_veri[i]);
-        std::cout << "\n[DEBUG] 123 icin cozulen 16 byte (ASCII): ";
-        for(int i=0; i<16; i++) {
-            char c = static_cast<char>(cozulen_veri[i]);
-            std::cout << (c >= 32 && c <= 126 ? c : '.');
-        }
-        std::cout << std::endl;
-    }
+
 
     // Doğrulama
-    // 1. Tip kontrolü (0x74 veya 0x73)
-    bool tip_dogru = (cozulen_veri[2] == 0x74 || cozulen_veri[2] == 0x73);
-
-    // 2. Flags kontrolü (0x04 bayrağı)
-    bool sifreli_bayrak = (cozulen_veri[3] & 0x04) != 0;
-
-    // 3. Header Boyutu (32'den büyük olmalı)
-    uint16_t head_size = cozulen_veri[5] | (cozulen_veri[6] << 8);
-    bool boyut_dogru = (head_size >= 32);
-
-    // 4. İşletim Sistemi (Host OS)
-    bool os_dogru = (cozulen_veri[15] == 2 || cozulen_veri[15] == 3 || cozulen_veri[15] == 0);
-
-    // TÜM KRİTERLER SAĞLANIYORSA ŞİFRE DOĞRUDUR
-    if (tip_dogru && sifreli_bayrak && boyut_dogru && os_dogru) {
-        return true;
+    bool sifir_dolgusu_dogru = true;
+    for (int i = 8; i < 16; ++i) {
+        if (cozulen_veri[i] != 0x00) {
+            sifir_dolgusu_dogru = false;
+            break;
+        }
     }
 
-    return false; // Şifre yanlış
+    return sifir_dolgusu_dogru;
 }
