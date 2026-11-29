@@ -78,7 +78,7 @@ static void sha1_ile_anahtar_uret(const std::string& aday_sifre, const uint8_t* 
 
 
 
-bool rar3_sifre_dogrula(const std::string& aday_sifre, const uint8_t* salt, const uint8_t* iv, const uint8_t* sifreli_blok)
+bool rar3_sifre_dogrula(const std::string& aday_sifre, const uint8_t* salt, const uint8_t* sifreli_blok)
 {
     // sha-1 ile hem AES anahtarini hem de RAR3'un kendi IV degerini olusturduk
     uint8_t aes_anahtari[16];

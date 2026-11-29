@@ -31,7 +31,6 @@ struct Rar_info
 {
     bool sifreli_mi=false;
     uint8_t salt[8]; //8 baytlık salt veri için
-    uint8_t iv[16]; //16 baytlık başlalngıç vektörü
     uint8_t sifreli_blok[16]; // //Aes ile şifrlenmiş ilk 16 bayt (doğrulma için)
 };
 
