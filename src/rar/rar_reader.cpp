@@ -93,6 +93,35 @@ Rar_info rar3_sifreleme_verisini_al(const std::string& dosya_yolu)
     //tüm dosyayı bayt bayt okumak için döngü
     while (dosya.read(reinterpret_cast<char*>(&tip), 1)) {
 
+        // başlık şifreli mi kontrolü -hp
+        if (tip == 0x73) {
+            //imleç zaten ilerlemiş olduğu için geri gelerek konumu belirledik bu konum üstünden ilerlyeke gerekli bilgileri okuycağız
+            long long blok_baslangici = static_cast<long long>(dosya.tellg()) - 3;
+
+            uint8_t flags[2];
+            dosya.read(reinterpret_cast<char*>(flags), 2);
+
+            uint16_t head_size;
+            dosya.read(reinterpret_cast<char*>(&head_size), 2);
+
+            // 0x80 biti aktifse dosya -hp (başlık şifreli) modundadır
+            if (flags[0] & 0x80) {
+                veri.sifreli_mi = true;
+                veri.baslik_sifreli_mi = true;
+
+                // -hp modunda 0x73 bloğunun hemen ardından 8 bayt salt ve 16 bayt şifreli 0x74 başlığı gelir
+                dosya.seekg(blok_baslangici + head_size);
+                dosya.read(reinterpret_cast<char*>(veri.salt), 8);
+                dosya.read(reinterpret_cast<char*>(veri.sifreli_blok), 16);
+
+                return veri;
+            }
+
+            // Başlık şifreli değilse (-p ise), 0x73 bloğunu temizce atlayıp sonraki bloğa (0x74) geç
+            dosya.seekg(blok_baslangici + head_size);
+            continue;
+        }
+
         //headaer bilgileri 0x74 ile başlar bunu gördüğümüz zaman okumaya başlıyourz
         if (tip == 0x74) {
 
@@ -107,11 +136,34 @@ Rar_info rar3_sifreleme_verisini_al(const std::string& dosya_yolu)
             // şifreli mi kontrol
             if (flags[0] & 0x04) {
                 veri.sifreli_mi = true;
+                // [YENI] 0x74 başlığını açık okuyabildiğimize göre bu dosya -p (sadece içerik şifreli)
+                veri.baslik_sifreli_mi = false;
 
                 // //headar boyutları değişkenlik gösterdiği için toplam headrın boyutunu öğreniyoruz
                 uint16_t head_size;
                 dosya.read(reinterpret_cast<char*>(&head_size), 2);
 
+                // Şifreli verinin uzunluğu //ters bit kullanılıdğı için çevirme işlemi little endian
+                uint8_t pack_buf[4];
+                dosya.seekg(blok_baslangici + 7);
+                dosya.read(reinterpret_cast<char*>(pack_buf), 4);
+                veri.pack_size = static_cast<uint32_t>(pack_buf[0]) |
+                                 (static_cast<uint32_t>(pack_buf[1]) << 8) |
+                                 (static_cast<uint32_t>(pack_buf[2]) << 16) |
+                                 (static_cast<uint32_t>(pack_buf[3]) << 24);
+
+                //Orijinal dosyanın CRC32 parmak izi (file_crc, 4 bayt Little-Endian)
+                uint8_t crc_buf[4];
+                dosya.seekg(blok_baslangici + 16);
+                dosya.read(reinterpret_cast<char*>(crc_buf), 4);
+                veri.file_crc = static_cast<uint32_t>(crc_buf[0]) |
+                                (static_cast<uint32_t>(crc_buf[1]) << 8) |
+                                (static_cast<uint32_t>(crc_buf[2]) << 16) |
+                                (static_cast<uint32_t>(crc_buf[3]) << 24);
+
+                //Sıkıştırma yöntemi (0x30 = Store/Sıkıştırmasız, 0x31-0x35 = Sıkıştırılmış)
+                dosya.seekg(blok_baslangici + 25);
+                dosya.read(reinterpret_cast<char*>(&veri.method), 1);
 
                 //ismin uznluğunu tutcak değişcek isim uzunluğu headın uzunluğunu değiştirdiği için tutuyoruz dosya adından hemen sonra salt değeri gelir
                 uint8_t name_size_buf[2];

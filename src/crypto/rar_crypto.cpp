@@ -78,7 +78,7 @@ static void sha1_ile_anahtar_uret(const std::string& aday_sifre, const uint8_t* 
 
 
 
-bool rar3_sifre_dogrula(const std::string& aday_sifre, const uint8_t* salt, const uint8_t* sifreli_blok)
+bool rar3_sifre_dogrula(const std::string& aday_sifre, const uint8_t* salt, const uint8_t* sifreli_blok, bool baslik_sifreli_mi)
 {
     // sha-1 ile hem AES anahtarini hem de RAR3'un kendi IV degerini olusturduk
     uint8_t aes_anahtari[16];
@@ -95,9 +95,22 @@ bool rar3_sifre_dogrula(const std::string& aday_sifre, const uint8_t* salt, cons
     // AES ile şifre çözme (gecici_iv zaten bu fonksiyona ozel uretildigi icin memcpy gerekmez)
     AES_cbc_encrypt(sifreli_blok, cozulen_veri, 16, &aes_key, gecici_iv, AES_DECRYPT);
 
+    //-hp (Başlık Şifreli) ise çözülen ilk 16 bayt bir 0x74 Dosya Başlığı olmalıdır
+    if (baslik_sifreli_mi) {
+        bool tip_dogru = (cozulen_veri[2] == 0x74);
 
+        bool sifreli_bayrak = (cozulen_veri[3] & 0x04) != 0;
 
-    // Doğrulama
+        uint16_t head_size = static_cast<uint16_t>(cozulen_veri[5]) | (static_cast<uint16_t>(cozulen_veri[6]) << 8);
+
+        bool boyut_dogru = (head_size >= 32 && head_size <= 4096);
+
+        bool os_dogru = (cozulen_veri[15] <= 5); // 0:DOS, 1:OS/2, 2:Win32, 3:Unix, 4:Mac, 5:BeOS
+
+        return tip_dogru && sifreli_bayrak && boyut_dogru && os_dogru;
+    }
+
+    // Doğrulama (-p içerik şifreli geçici kontrol
     bool sifir_dolgusu_dogru = true;
     for (int i = 8; i < 16; ++i) {
         if (cozulen_veri[i] != 0x00) {

@@ -30,6 +30,10 @@ rar_surumu rar_surumu_tespit(const std::vector<uint8_t>& baytlar);
 struct Rar_info
 {
     bool sifreli_mi=false;
+    bool baslik_sifreli_mi = false; //-hp ise true -p ise false
+    uint8_t method = 0; //Sıkıştırma yöntemi
+    uint32_t file_crc = 0; //içerik şifreli dosyalarda
+    uint32_t pack_size = 0;//Şifreli verinin uzunluğu
     uint8_t salt[8]; //8 baytlık salt veri için
     uint8_t sifreli_blok[16]; // //Aes ile şifrlenmiş ilk 16 bayt (doğrulma için)
 };
