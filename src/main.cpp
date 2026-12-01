@@ -6,7 +6,7 @@
 int main() {
     std::cout << "=== RarCracker (Hash Tabanli Kirma) ===\n\n";
 
-    std::string dosya_yolu = "test_data/test_hp.rar";
+    std::string dosya_yolu = "test_data/test_p_store.rar";
     Rar_info rar_verisi = rar3_sifreleme_verisini_al(dosya_yolu);
 
     if (!rar_verisi.sifreli_mi) {
@@ -15,6 +15,10 @@ int main() {
     }
 
     std::cout << "Mod: " << (rar_verisi.baslik_sifreli_mi ? "-hp (Baslik Sifreli)" : "-p (Icerik Sifreli)") << "\n";
+    if (!rar_verisi.baslik_sifreli_mi) {
+        std::cout << "Method: 0x" << std::hex << static_cast<int>(rar_verisi.method) << std::dec
+                  << " | Pack: " << rar_verisi.pack_size << " B | Unp: " << rar_verisi.unp_size << " B\n";
+    }
 
     std::string karakter_seti = karakter_seti_olustur(1); // Sadece rakam
     int maks = 3;
@@ -29,7 +33,7 @@ int main() {
     } else {
         std::cout << "Sifre bulunamadi.\n";
     }
-
     std::cout << "Gecen sure: " << sure << " ms\n";
+
     return 0;
 }

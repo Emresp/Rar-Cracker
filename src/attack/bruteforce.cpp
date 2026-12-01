@@ -38,7 +38,7 @@ std::string karakter_seti_olustur(int secim) {
 
 static bool sifre_dene(const Rar_info& rar_verisi, const std::string& aday) {
 
-    return rar3_sifre_dogrula(aday, rar_verisi.salt, rar_verisi.sifreli_blok,rar_verisi.baslik_sifreli_mi);
+    return rar3_sifre_dogrula(aday,rar_verisi);
 }
 
 
