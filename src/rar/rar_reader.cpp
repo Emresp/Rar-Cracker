@@ -152,6 +152,15 @@ Rar_info rar3_sifreleme_verisini_al(const std::string& dosya_yolu)
                                  (static_cast<uint32_t>(pack_buf[2]) << 16) |
                                  (static_cast<uint32_t>(pack_buf[3]) << 24);
 
+                // Orijinal (sıkıştırılmamış) dosya boyutu (unp_size, 4 bayt Little-Endian)
+                uint8_t unp_buf[4];
+                dosya.seekg(blok_baslangici + 11);
+                dosya.read(reinterpret_cast<char*>(unp_buf), 4);
+                veri.unp_size = static_cast<uint32_t>(unp_buf[0]) |
+                                (static_cast<uint32_t>(unp_buf[1]) << 8) |
+                                (static_cast<uint32_t>(unp_buf[2]) << 16) |
+                                (static_cast<uint32_t>(unp_buf[3]) << 24);
+
                 //Orijinal dosyanın CRC32 parmak izi (file_crc, 4 bayt Little-Endian)
                 uint8_t crc_buf[4];
                 dosya.seekg(blok_baslangici + 16);
@@ -184,6 +193,13 @@ Rar_info rar3_sifreleme_verisini_al(const std::string& dosya_yolu)
                 //Şifrelenmiş dosyanın kendi içeriğini okuyoruz test edebilmek için AES-128 16 baytlık paketler halinde şifrelem yaptığı için tets için 16 bayt yeterli olur
                 dosya.seekg(blok_baslangici + head_size);
                 dosya.read(reinterpret_cast<char*>(veri.sifreli_blok), 16);
+
+                //İmleç başa geldi
+                dosya.seekg(blok_baslangici + head_size);
+                // şifreli verinin tamamını almak için vektörün boyutunu yapılandırdık
+                veri.sifreli_veri.resize(veri.pack_size);
+                // Şifreli verinin hepsini vektörün için kopyalıyourz
+                dosya.read(reinterpret_cast<char*>(veri.sifreli_veri.data()), veri.pack_size);
 
                 return veri; // İşlem tamam, veriyi dön
             }

@@ -34,8 +34,10 @@ struct Rar_info
     uint8_t method = 0; //Sıkıştırma yöntemi
     uint32_t file_crc = 0; //içerik şifreli dosyalarda
     uint32_t pack_size = 0;//Şifreli verinin uzunluğu
+    uint32_t unp_size = 0;//dosya boyutu
     uint8_t salt[8]; //8 baytlık salt veri için
     uint8_t sifreli_blok[16]; // //Aes ile şifrlenmiş ilk 16 bayt (doğrulma için)
+    std::vector<uint8_t> sifreli_veri; //-p (içerik şifreli) için tüm veriyi tutar
 };
 
 Rar_info rar3_sifreleme_verisini_al(const std::string& dosya_yolu);
